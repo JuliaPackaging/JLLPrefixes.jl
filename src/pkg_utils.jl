@@ -61,6 +61,21 @@ else
 end
 
 """
+    manifest_version_satisfies(entry_version, requested)
+
+Return `true` if a manifest entry at `entry_version` can stand in for a dependency that
+requests `requested` (a `VersionNumber`, a `VersionSpec` or `nothing`).  Build numbers
+are ignored, as in `VersionSpec`.  An entry without a version (e.g. one developed by path)
+satisfies any request.
+"""
+function manifest_version_satisfies(entry_version, requested)
+    if requested === nothing || entry_version === nothing
+        return true
+    end
+    return entry_version in VersionSpec(requested)
+end
+
+"""
     collect_jll_uuids(manifest::Pkg.Types.Manifest, dependencies::Set{UUID})
 
 Return a `Set` of all JLL packages in the `manifest` with `dependencies` being

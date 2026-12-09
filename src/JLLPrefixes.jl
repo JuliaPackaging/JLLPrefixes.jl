@@ -113,8 +113,9 @@ function collect_artifact_metas(dependencies::Vector{PkgSpec};
             pkg_entry = find_manifest_entry(dep)
             # If this dependency is not yet resolved, look in the manifest
             if !dep_is_resolved(dep)
-                # If our manifest already has a mapping for this dependency, just use that,
-                if pkg_entry !== nothing
+                # If our manifest already has a mapping for this dependency that satisfies
+                # the requested version, just use that.
+                if pkg_entry !== nothing && manifest_version_satisfies(pkg_entry.version, dep.version)
                     # If `dep` has a version set, keep that, don't inherit from manifest
                     version = pkg_entry.version
                     if dep.version !== nothing && dep.version != Pkg.Types.VersionSpec()

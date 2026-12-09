@@ -193,6 +193,34 @@ pkg_depot = mktempdir()
         end
     end
 
+    @testset "Requested version overrides manifest entry" begin
+        mktempdir() do project_dir
+            function collect_bzip2(version)
+                metas = collect_artifact_metas(
+                    [PkgSpec(;name="Bzip2_jll", version)];
+                    platform=linux64,
+                    project_dir,
+                    pkg_depot,
+                    verbose,
+                )
+                return only(filter(((pkg, _),) -> pkg.name == "Bzip2_jll", metas))
+            end
+
+            new_pkg, new_meta = collect_bzip2(v"1.0.8+0")
+            @test new_pkg.version == v"1.0.8+0"
+
+            # The manifest now holds v1.0.8+0; an older version must not reuse its tree hash
+            old_pkg, old_meta = collect_bzip2(v"1.0.6+5")
+            @test old_pkg.version == v"1.0.6+5"
+            @test old_pkg.tree_hash != new_pkg.tree_hash
+            @test old_meta["git-tree-sha1"] != new_meta["git-tree-sha1"]
+
+            # A version range the manifest entry satisfies keeps using it
+            range_pkg, _ = collect_bzip2(Pkg.Types.VersionSpec("1.0"))
+            @test range_pkg.tree_hash == old_pkg.tree_hash
+        end
+    end
+
     # Install two packages that have nothing to do with eachother at the same time
     @testset "Bzip2_jll + Zstd_jll" begin
         artifact_paths = collect_artifact_paths(["Bzip2_jll", "Zstd_jll"]; pkg_depot, verbose)
