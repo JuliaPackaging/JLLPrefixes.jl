@@ -18,7 +18,7 @@ Git = "1"
 HistoricalStdlibVersions = "1.2.4, 2"
 Preferences = "1"
 Scratch = "1"
-julia = "1.8"
+julia = "1.10"
 
 [extras]
 BinaryBuilderGitUtils = "654d7472-7548-7361-4832-74694762694c"
