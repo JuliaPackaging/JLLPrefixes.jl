@@ -14,31 +14,32 @@ end
 pkg_depot = mktempdir()
 
 @testset "JLL collection" begin
-    function check_zstd_jll(zstd_pkgspec, zstd_artifacts)
-        # Ensure this pkgspec is named Zstd_jll
-        @test zstd_pkgspec.name == "Zstd_jll"
+    # NOTE: `Lz4_jll` is used here as a simple JLL with no JLL dependencies
+    function check_lz4_jll(lz4_pkgspec, lz4_artifacts)
+        # Ensure this pkgspec is named Lz4_jll
+        @test lz4_pkgspec.name == "Lz4_jll"
 
         # It only had one artifact to download, and it exists
-        @test length(zstd_artifacts) == 1
-        @test isdir(zstd_artifacts[1])
-        @test isfile(joinpath(zstd_artifacts[1], "include", "zstd.h"))
+        @test length(lz4_artifacts) == 1
+        @test isdir(lz4_artifacts[1])
+        @test isfile(joinpath(lz4_artifacts[1], "include", "lz4.h"))
     end
 
-    @testset "Zstd_jll (native)" begin
+    @testset "Lz4_jll (native)" begin
         # Start with a simple JLL with no dependencies
-        artifact_paths = collect_artifact_paths(["Zstd_jll"]; pkg_depot, verbose)
+        artifact_paths = collect_artifact_paths(["Lz4_jll"]; pkg_depot, verbose)
 
-        # There was only one JLL downloaded, and it was Zstd_jll
+        # There was only one JLL downloaded, and it was Lz4_jll
         @test length(artifact_paths) == 1
-        zstd_pkgspec, zstd_artifacts = first(artifact_paths)
-        check_zstd_jll(zstd_pkgspec, zstd_artifacts)
+        lz4_pkgspec, lz4_artifacts = first(artifact_paths)
+        check_lz4_jll(lz4_pkgspec, lz4_artifacts)
     end
 
     # Do another simple JLL installation, but this time for a few different architectures
     for platform in [Platform("aarch64", "linux"), Platform("x86_64", "macos"), Platform("i686", "windows")]
-        @testset "Zstd_jll ($(platform))" begin
-            artifact_paths = collect_artifact_paths(["Zstd_jll"]; platform, pkg_depot, verbose)
-            check_zstd_jll(first(artifact_paths)...)
+        @testset "Lz4_jll ($(platform))" begin
+            artifact_paths = collect_artifact_paths(["Lz4_jll"]; platform, pkg_depot, verbose)
+            check_lz4_jll(first(artifact_paths)...)
 
             # Ensure that `platform` is not mutated
             @test !haskey(tags(platform), "sanitize")
@@ -47,30 +48,30 @@ pkg_depot = mktempdir()
             artifact_dir = first(first(values(artifact_paths)))
             if os(platform) == "windows"
                 libdir = "bin"
-                libname = "libzstd-1.dll"
+                libname = "msys-lz4-1.dll"
             elseif os(platform) == "macos"
                 libdir = "lib"
-                libname = "libzstd.1.dylib"
+                libname = "liblz4.1.dylib"
             else
                 libdir = "lib"
-                libname = "libzstd.so.1"
+                libname = "liblz4.so.1"
             end
             @test isfile(joinpath(artifact_dir, libdir, libname))
         end
     end
 
-    # Test that we can request a particular version of Zstd_jll
-    @testset "Zstd_jll ($(linux64), v1.4.2+0)" begin
-        artifact_paths = collect_artifact_paths([PkgSpec(;name="Zstd_jll", version=v"1.4.2+0")]; platform=linux64, pkg_depot, verbose)
+    # Test that we can request a particular version of Lz4_jll
+    @testset "Lz4_jll ($(linux64), v1.9.2+0)" begin
+        artifact_paths = collect_artifact_paths([PkgSpec(;name="Lz4_jll", version=v"1.9.2+0")]; platform=linux64, pkg_depot, verbose)
 
-        # There was only one JLL downloaded, and it was Zstd_jll
+        # There was only one JLL downloaded, and it was Lz4_jll
         @test length(artifact_paths) == 1
-        zstd_pkgspec, zstd_artifacts = first(artifact_paths)
-        check_zstd_jll(zstd_pkgspec, zstd_artifacts)
+        lz4_pkgspec, lz4_artifacts = first(artifact_paths)
+        check_lz4_jll(lz4_pkgspec, lz4_artifacts)
 
-        # Ensure that this is actually version 1.4.2
+        # Ensure that this is actually version 1.9.2
         artifact_dir = first(first(values(artifact_paths)))
-        @test isfile(joinpath(artifact_dir, "lib", "libzstd.so.1.4.2"))
+        @test isfile(joinpath(artifact_dir, "lib", "liblz4.so.1.9.2"))
     end
 
     # Kick it up a notch; start involving dependencies
@@ -222,10 +223,10 @@ pkg_depot = mktempdir()
     end
 
     # Install two packages that have nothing to do with eachother at the same time
-    @testset "Bzip2_jll + Zstd_jll" begin
-        artifact_paths = collect_artifact_paths(["Bzip2_jll", "Zstd_jll"]; pkg_depot, verbose)
+    @testset "Bzip2_jll + Lz4_jll" begin
+        artifact_paths = collect_artifact_paths(["Bzip2_jll", "Lz4_jll"]; pkg_depot, verbose)
         @test length(artifact_paths) == 2
-        @test sort([p.name for p in keys(artifact_paths)]) == ["Bzip2_jll", "Zstd_jll"]
+        @test sort([p.name for p in keys(artifact_paths)]) == ["Bzip2_jll", "Lz4_jll"]
     end
 
     # Test stdlibs across versions.  Note that `GMP_jll` was _not_ a standard library in v1.5,
