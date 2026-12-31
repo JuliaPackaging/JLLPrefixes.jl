@@ -436,6 +436,35 @@ using JLLPrefixes: get_git_clones_dir, set_git_clones_dir!, cached_git_clone
     end
 end
 
+@testset "cached_git_clone updates all branches" begin
+    mktempdir() do dir
+        url = joinpath(dir, "upstream")
+        clones_dir = joinpath(dir, "clones")
+        upstream_git(args...) = String(readchomp(JLLPrefixes.git(["-C", url, "-c", "user.name=test", "-c", "user.email=test", args...])))
+        function commit!(branch)
+            upstream_git("checkout", "-q", "-B", branch)
+            upstream_git("commit", "-q", "--allow-empty", "--no-gpg-sign", "-m", "commit on $(branch)")
+            return upstream_git("rev-parse", "HEAD")
+        end
+
+        run(JLLPrefixes.git(["init", "-q", url]))
+        commit!("main")
+        commit!("existing")
+        upstream_git("checkout", "-q", "main")
+        repo_path = cached_git_clone(url; clones_dir)
+        branch_head(branch) = readchomp(JLLPrefixes.git(["-C", repo_path, "rev-parse", "refs/heads/$(branch)"]))
+
+        # Update the default branch, rewrite another branch, and add a new one
+        heads = Dict(branch => commit!(branch) for branch in ("main", "existing", "new"))
+        upstream_git("checkout", "-q", "main")
+        for (branch, commit) in heads
+            @test cached_git_clone(url; clones_dir, desired_commit=commit) == repo_path
+            @test JLLPrefixes.iscommit(repo_path, commit)
+            @test branch_head(branch) == commit
+        end
+    end
+end
+
 @testset "get_addable_spec" begin
     # Zlib_jll v1.3.1 was registered by BinaryBuilder as `1.3.1+0`; v1.4.1 was registered
     # by BinaryBuilder2, without a build number.
