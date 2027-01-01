@@ -32,8 +32,8 @@ function cached_git_clone(url::String;
         # this is not only faster, it avoids race conditions when we have
         # multiple builders on the same machine all fetching at once.
         if desired_commit === nothing || !iscommit(repo_path, desired_commit)
-            run(git(["-C", repo_path, "fetch", quiet_args...]))
-            run(git(["-C", repo_path, "reset", "FETCH_HEAD", "--soft", quiet_args...]))
+            # A bare clone only fetches the default branch unless we ask for all of them
+            run(git(["-C", repo_path, "fetch", quiet_args..., "origin", "+refs/heads/*:refs/heads/*"]))
         end
     else
         if isdir(repo_path)
